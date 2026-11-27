@@ -1,0 +1,13 @@
+.panelHeader {
+  border-bottom: 2px solid rgba(0, 0, 0, 0.08);
+  padding-bottom: 0.75rem;
+}
+
+.kpiCard {
+  border-radius: 12px;
+}
+
+.tablaCompacta th,
+.tablaCompacta td {
+  vertical-align: middle;
+}

@@ -22,6 +22,7 @@ describe('Pruebas unitarias para la pagina de Envios en Pasteleria_MS', () => {
         fireEvent.click(screen.getByText('Avanzar Estado'));
 
         expect(screen.getByText('Tu pedido PED-1001 ahora está: En Camino')).toBeInTheDocument();
+       
         expect(JSON.parse(localStorage.getItem('milsabores_pedidos'))[0].estado).toBe('En Camino');
     });
 });

@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import App_navbar from '../../components/navbar/navbar';
 import Footer from '../../components/footer/footer';
-import { buscarUsuarioDB, setUsuarioActivoDB, getUltimoCorreoDB } from '../../data/db';
+import { getUltimoCorreoDB } from '../../data/db';
+import { loginRequest } from '../../api/pasteleriaApi';
+import { guardarSesion } from '../../auth/auth';
 
 function Login() {
   const navigate = useNavigate();
@@ -10,7 +12,7 @@ function Login() {
   const [clave, setClave] = useState('');
   const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (correo.trim() === '' || clave.trim() === '') {
@@ -18,13 +20,17 @@ function Login() {
       return;
     }
 
-    const usuarioValido = buscarUsuarioDB(correo, clave);
+    try {
+      const data = await loginRequest({ email: correo, password: clave });
+      guardarSesion(data.token, data.usuario);
 
-    if (usuarioValido) {
-      setUsuarioActivoDB(usuarioValido);
-      navigate('/perfil');
-    } else {
-      setError('Correo electrónico o contraseña incorrectos');
+      if (data.usuario.rol === 'ADMIN' || data.usuario.rol === 'VENDEDOR') {
+        navigate('/dashboard');
+      } else {
+        navigate('/');
+      }
+    } catch (err) {
+      setError(err.message || 'Correo electrónico o contraseña incorrectos');
     }
   };
 

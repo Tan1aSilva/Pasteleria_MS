@@ -1,4 +1,5 @@
 import { createBrowserRouter } from "react-router-dom";
+import RutaProtegida from "./components/rutaProtegida/RutaProtegida";
 import Inicio from "./pages/inicio/Inicio";
 import Carrito from "./pages/carrito/carrito";
 import Checkout from "./pages/checkout/checkout";
@@ -11,6 +12,7 @@ import Pedidos from "./pages/pedidos/pedidos";
 import Blogs from "./pages/blogs/blogs";
 import BlogDetalle from "./pages/blogs/blog_detalle";
 import Nosotros from "./pages/Nosotros/nosotros";
+import Dashboard from "./pages/dashboard/Dashboard";
 
 export const routes = createBrowserRouter([
   {
@@ -19,11 +21,19 @@ export const routes = createBrowserRouter([
   },
   {
     path: "/carrito",
-    element: <Carrito />,
+    element: (
+      <RutaProtegida rolesPermitidos={["CLIENTE", "VENDEDOR", "ADMIN"]}>
+        <Carrito />
+      </RutaProtegida>
+    ),
   },
   {
     path: "/checkout",
-    element: <Checkout />,
+    element: (
+      <RutaProtegida rolesPermitidos={["CLIENTE", "VENDEDOR", "ADMIN"]}>
+        <Checkout />
+      </RutaProtegida>
+    ),
   },
   {
     path: "/catalogo",
@@ -35,7 +45,11 @@ export const routes = createBrowserRouter([
   },
   {
     path: "/perfil",
-    element: <Perfil />,
+    element: (
+      <RutaProtegida rolesPermitidos={["CLIENTE", "VENDEDOR", "ADMIN"]}>
+        <Perfil />
+      </RutaProtegida>
+    ),
   },
   {
     path: "/registro",
@@ -43,25 +57,36 @@ export const routes = createBrowserRouter([
   },
   {
     path: "/envios",
-    element: <Envios />
+    element: <Envios />,
   },
   {
     path: "/pedidos",
-    element: <Pedidos />
+    element: (
+      <RutaProtegida rolesPermitidos={["CLIENTE", "VENDEDOR", "ADMIN"]}>
+        <Pedidos />
+      </RutaProtegida>
+    ),
   },
   {
     path: "/blogs",
-    element: <Blogs />
+    element: <Blogs />,
   },
   {
     path: "/blogs/:id",
-    element: <BlogDetalle />
+    element: <BlogDetalle />,
   },
   {
     path: "/nosotros",
-    element: <Nosotros />
-  }
-
+    element: <Nosotros />,
+  },
+  {
+    path: "/dashboard",
+    element: (
+      <RutaProtegida rolesPermitidos={["ADMIN", "VENDEDOR"]}>
+        <Dashboard />
+      </RutaProtegida>
+    ),
+  },
 ]);
 
 export default routes;

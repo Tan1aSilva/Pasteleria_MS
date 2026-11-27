@@ -3,16 +3,18 @@ import Nav from 'react-bootstrap/Nav';
 import Navbar from 'react-bootstrap/Navbar';
 import Badge from 'react-bootstrap/Badge';
 import { Link, useNavigate } from 'react-router-dom';
-import { getUsuarioActivoDB, getCarritoDB, cerrarSesionDB } from '../../data/db';
+import { getCarritoDB } from '../../data/db';
+import { getUsuarioActual, cerrarSesion } from '../../auth/auth';
 import styles from './navbar.module.css';
 
 function App_navbar() {
   const navigate = useNavigate();
-  const usuarioActivo = getUsuarioActivoDB();
+  const usuario = getUsuarioActual();
+  const esStaff = usuario?.rol === 'ADMIN' || usuario?.rol === 'VENDEDOR';
   const cantidadCarrito = getCarritoDB().reduce((acc, item) => acc + item.cantidad, 0);
 
   const handleCerrarSesion = () => {
-    cerrarSesionDB();
+    cerrarSesion();
     navigate('/login');
   };
 
@@ -37,9 +39,14 @@ function App_navbar() {
               <Nav.Link as={Link} to="/envios">
                 Envíos
               </Nav.Link>
-              {usuarioActivo && (
+              {usuario && (
                 <Nav.Link as={Link} to="/pedidos">
                   Mis Pedidos
+                </Nav.Link>
+              )}
+              {esStaff && (
+                <Nav.Link as={Link} to="/dashboard">
+                  Panel Gestión
                 </Nav.Link>
               )}
               <Nav.Link as={Link} to="/blogs">
@@ -51,10 +58,10 @@ function App_navbar() {
             </Nav>
 
             <div className="d-flex gap-2 align-items-center mt-2 mt-lg-0">
-              {usuarioActivo ? (
+              {usuario ? (
                 <>
                   <Link to="/perfil" className={`btn ${styles['btn-navbar-cafe']} btn-sm fw-bold`}>
-                    Mi Perfil ({usuarioActivo.nombre.split(' ')[0]})
+                    Mi Perfil ({usuario.nombre?.split(' ')[0] || usuario.email})
                   </Link>
                   <button
                     type="button"
