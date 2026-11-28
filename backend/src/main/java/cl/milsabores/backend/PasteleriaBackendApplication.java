@@ -1,0 +1,11 @@
+package cl.milsabores.backend;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class PasteleriaBackendApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(PasteleriaBackendApplication.class, args);
+    }
+}
