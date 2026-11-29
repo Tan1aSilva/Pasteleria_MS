@@ -2,23 +2,28 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import App_navbar from '../../components/navbar/navbar';
 import Footer from '../../components/footer/footer';
-import { getUsuarioActivoDB, actualizarUsuarioDB, cerrarSesionDB } from '../../data/db';
+import { actualizarUsuario } from '../../api/pasteleriaApi';
+import { getUsuarioActual, guardarSesion, cerrarSesion, getToken } from '../../auth/auth';
 import { calcularEdad, esCorreoDuoc, tieneTortaGratis } from '../../utils/descuentos';
 
 function Perfil() {
   const navigate = useNavigate();
-  const usuarioActivo = getUsuarioActivoDB();
-  const [nombre, setNombre] = useState(usuarioActivo ? usuarioActivo.nombre : '');
-  const [telefono, setTelefono] = useState(usuarioActivo ? usuarioActivo.telefono : '');
-  const [direccion, setDireccion] = useState(usuarioActivo ? usuarioActivo.direccion : '');
-  const [preferencia, setPreferencia] = useState(usuarioActivo ? usuarioActivo.preferencia : '');
+  const [usuarioActivo, setUsuarioActivo] = useState(() => getUsuarioActual());
+  const correoUsuario = usuarioActivo?.correo || usuarioActivo?.email || '';
+
+  const [nombre, setNombre] = useState(usuarioActivo?.nombre || '');
+  const [telefono, setTelefono] = useState(usuarioActivo?.telefono || '');
+  const [direccion, setDireccion] = useState(usuarioActivo?.direccion || '');
+  const [preferencia, setPreferencia] = useState(usuarioActivo?.preferencia || '');
   const [mensaje, setMensaje] = useState('');
+  const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
 
   if (!usuarioActivo) {
     return (
       <>
         <App_navbar />
-        <main className="container my-5 flex-grow-1 text-center">
+        <main className="container my-5 flex-grow-1">
           <h3 className="mb-3">Perfil de Usuario</h3>
           <p>Debes iniciar sesión para ver tu perfil.</p>
           <Link to="/login" className="btn btn-rosa">Iniciar Sesión</Link>
@@ -28,20 +33,49 @@ function Perfil() {
     );
   }
 
-  const edad = calcularEdad(usuarioActivo.fechaNacimiento);
+  const edad = usuarioActivo.fechaNacimiento ? calcularEdad(usuarioActivo.fechaNacimiento) : 0;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    setMensaje('');
+    setGuardando(true);
 
-    const usuarioActualizado = { ...usuarioActivo, nombre, telefono, direccion, preferencia };
-    actualizarUsuarioDB(usuarioActualizado);
+    const datosActualizados = {
+      ...usuarioActivo,
+      nombre,
+      telefono,
+      direccion,
+      preferencia,
+    };
 
-    setMensaje('Cambios guardados con éxito');
-    setTimeout(() => setMensaje(''), 3000);
+    try {
+      let respuestaApi = null;
+      if (usuarioActivo.id) {
+        respuestaApi = await actualizarUsuario(usuarioActivo.id, datosActualizados);
+      }
+
+      const usuarioFinal = respuestaApi && typeof respuestaApi === 'object'
+        ? { ...datosActualizados, ...respuestaApi }
+        : datosActualizados;
+
+      guardarSesion({
+        token: getToken(),
+        usuario: usuarioFinal,
+      });
+      setUsuarioActivo(usuarioFinal);
+
+      setMensaje('Cambios guardados con éxito');
+      setTimeout(() => setMensaje(''), 3000);
+    } catch (err) {
+      setError(err.message || 'No se pudieron guardar los cambios');
+    } finally {
+      setGuardando(false);
+    }
   };
 
   const handleCerrarSesion = () => {
-    cerrarSesionDB();
+    cerrarSesion();
     navigate('/login');
   };
 
@@ -68,14 +102,20 @@ function Perfil() {
                 <ul className="mb-0 small">
                   {edad >= 50 && <li>50% de descuento en todos los productos</li>}
                   {edad < 50 && usuarioActivo.codigo === 'FELICES50' && <li>10% de descuento de por vida (FELICES50)</li>}
-                  {tieneTortaGratis(usuarioActivo) && <li>¡Feliz cumpleaños! Hoy tienes una torta gratis</li>}
-                  {esCorreoDuoc(usuarioActivo.correo) && !tieneTortaGratis(usuarioActivo) && <li>Torta gratis el día de tu cumpleaños (estudiante Duoc)</li>}
-                  {edad < 50 && usuarioActivo.codigo !== 'FELICES50' && !esCorreoDuoc(usuarioActivo.correo) && <li>Aún no tienes beneficios</li>}
+                  {tieneTortaGratis({ ...usuarioActivo, correo: correoUsuario }) && <li>¡Feliz cumpleaños! Hoy tienes una torta gratis</li>}
+                  {esCorreoDuoc(correoUsuario) && !tieneTortaGratis({ ...usuarioActivo, correo: correoUsuario }) && <li>Torta gratis el día de tu cumpleaños (estudiante Duoc)</li>}
+                  {edad < 50 && usuarioActivo.codigo !== 'FELICES50' && !esCorreoDuoc(correoUsuario) && <li>Aún no tienes beneficios</li>}
                 </ul>
               </div>
 
+              {error && (
+                <div className="alert alert-danger py-2 rounded-3 mb-3" role="alert">
+                  {error}
+                </div>
+              )}
+
               {mensaje && (
-                <div className="alert alert-success py-2 text-center rounded-3 mb-3" role="alert">
+                <div className="alert alert-success py-2 rounded-3 mb-3" role="alert">
                   {mensaje}
                 </div>
               )}
@@ -97,7 +137,7 @@ function Perfil() {
                     type="email"
                     className="form-control"
                     id="emailPerfil"
-                    value={usuarioActivo.correo}
+                    value={correoUsuario}
                     disabled
                   />
                 </div>
@@ -136,8 +176,8 @@ function Perfil() {
                     <option value="Saludable">Sin Azúcar / Vegano</option>
                   </select>
                 </div>
-                <button type="submit" className="btn btn-rosa fw-bold">
-                  Guardar Cambios
+                <button type="submit" className="btn btn-rosa fw-bold" disabled={guardando}>
+                  {guardando ? 'Guardando...' : 'Guardar Cambios'}
                 </button>
               </form>
             </div>

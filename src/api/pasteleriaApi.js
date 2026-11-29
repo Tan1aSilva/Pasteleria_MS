@@ -19,8 +19,15 @@ export const crearCategoria = (categoria) =>
   apiFetch("/categorias", { method: "POST", body: JSON.stringify(categoria) });
 
 export const getBoletas = () => apiFetch("/boletas");
+export const getBoletasUsuario = (usuarioId) => apiFetch(`/boletas/usuario/${usuarioId}`);
 export const getBoletaDetalle = (id) => apiFetch(`/boletas/${id}`);
 export const crearBoleta = (boleta) =>
   apiFetch("/boletas", { method: "POST", body: JSON.stringify(boleta) });
 
 export const getUsuarios = () => apiFetch("/usuarios");
+export const actualizarUsuario = (id, datos) =>
+  apiFetch(`/usuarios/${id}`, { method: "PUT", body: JSON.stringify(datos) });
+
+export const getEnvios = () => apiFetch("/envios");
+export const crearEnvio = (envio) =>
+  apiFetch("/envios", { method: "POST", body: JSON.stringify(envio) });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import App_navbar from '../../components/navbar/navbar';
 import Footer from '../../components/footer/footer';
@@ -13,11 +13,17 @@ import Form from 'react-bootstrap/Form';
 import Modal from 'react-bootstrap/Modal';
 import Alert from 'react-bootstrap/Alert';
 import { agregarAlCarritoDB } from '../../data/db';
+import { getProductos, getCategorias } from '../../api/pasteleriaApi';
 import estilos from './catalogo.module.css';
 
 import { inventario } from './catalogo_productos';
 
 function Catalogo() {
+    const [productos, setProductos] = useState(inventario);
+    const [categoriasApi, setCategoriasApi] = useState([]);
+    const [cargando, setCargando] = useState(true);
+    const [errorApi, setErrorApi] = useState('');
+
     const [busqueda, setBusqueda] = useState('');
     const [filtroCategoria, setFiltroCategoria] = useState('Todas');
     const [filtroTamano, setFiltroTamano] = useState('Todos');
@@ -29,12 +35,69 @@ function Catalogo() {
     const [mostrarModal, setMostrarModal] = useState(false);
     const [mensajeAgregado, setMensajeAgregado] = useState('');
 
+    useEffect(() => {
+        async function cargarCatalogo() {
+            try {
+                const [prodsData, catsData] = await Promise.all([
+                    getProductos(),
+                    getCategorias().catch(() => [])
+                ]);
 
-    const productosFiltrados = inventario.filter((item) => {
+                if (Array.isArray(prodsData) && prodsData.length > 0) {
+                    const normalizados = prodsData.map((prod, index) => {
+                        const respaldo = inventario[index] || inventario.find((i) => i.nombre === prod.nombre) || {};
+                        const nombreCategoria = typeof prod.categoria === 'string'
+                            ? prod.categoria
+                            : (prod.categoria?.nombre || respaldo.categoria || 'General');
+
+                        return {
+                            ...respaldo,
+                            ...prod,
+                            id: prod.id ?? respaldo.id ?? index + 1,
+                            nombre: prod.nombre ?? respaldo.nombre ?? 'Producto',
+                            precio: Number(prod.precio ?? respaldo.precio ?? 0),
+                            categoria: nombreCategoria,
+                            imagen: prod.imagen || respaldo.imagen || '',
+                            descripcion: prod.descripcion || respaldo.descripcion || '',
+                            tamano: prod.tamano || respaldo.tamano || 'Todos',
+                            forma: prod.forma || respaldo.forma || 'Todas',
+                            historia: prod.historia || respaldo.historia || ''
+                        };
+                    });
+                    setProductos(normalizados);
+                }
+
+                if (Array.isArray(catsData) && catsData.length > 0) {
+                    setCategoriasApi(catsData.map((c) => (typeof c === 'string' ? c : c.nombre)).filter(Boolean));
+                }
+            } catch (err) {
+                setErrorApi(err.message);
+            } finally {
+                setCargando(false);
+            }
+        }
+
+        cargarCatalogo();
+    }, []);
+
+    const categoriasDisponibles = categoriasApi.length > 0
+        ? categoriasApi
+        : [
+            'Productos Sin Gluten',
+            'Productos Vegana',
+            'Productos Sin Azucar',
+            'Tortas Cuadradas',
+            'Tortas Circulares',
+            'Postres Individuales',
+            'Pasteleria Tradicional',
+            'Tortas Especiales'
+        ];
+
+    const productosFiltrados = productos.filter((item) => {
         const coincideBusqueda = item.nombre.toLowerCase().includes(busqueda.toLowerCase());
         const coincideCategoria = filtroCategoria === 'Todas' || item.categoria === filtroCategoria;
-        const coincideTamano = filtroTamano === 'Todos' || item.tamano === filtroTamano;
-        const coincideForma = filtroForma === 'Todas' || item.forma === filtroForma;
+        const coincideTamano = filtroTamano === 'Todos' || !item.tamano || item.tamano === 'Todos' || item.tamano === filtroTamano;
+        const coincideForma = filtroForma === 'Todas' || !item.forma || item.forma === 'Todas' || item.forma === filtroForma;
         return coincideBusqueda && coincideCategoria && coincideTamano && coincideForma;
     });
 
@@ -65,6 +128,12 @@ function Catalogo() {
                     </Alert>
                 )}
 
+                {errorApi && (
+                    <Alert variant="warning" dismissible onClose={() => setErrorApi('')}>
+                        Mostrando catálogo local mientras conecta la API: {errorApi}
+                    </Alert>
+                )}
+
                 <Card className={`p-4 mb-4 shadow-sm ${estilos.tarjetaFiltros}`}>
                     <Row className="g-3">
                         <Col md={12}>
@@ -78,14 +147,9 @@ function Catalogo() {
                                 <Form.Label className="fw-bold text-purpura">Categorias / Dietas:</Form.Label>
                                 <Form.Select value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} className={estilos.selectRosa}>
                                     <option value="Todas">Todas las Categorias</option>
-                                    <option value="Productos Sin Gluten">Productos Sin Gluten</option>
-                                    <option value="Productos Vegana">Productos Veganos</option>
-                                    <option value="Productos Sin Azucar">Productos Sin Azucar</option>
-                                    <option value="Tortas Cuadradas">Tortas Cuadradas</option>
-                                    <option value="Tortas Circulares">Tortas Circulares</option>
-                                    <option value="Postres Individuales">Postres Individuales</option>
-                                    <option value="Pasteleria Tradicional">Pasteleria Tradicional</option>
-                                    <option value="Tortas Especiales">Tortas Especiales</option>
+                                    {categoriasDisponibles.map((cat) => (
+                                        <option key={cat} value={cat}>{cat}</option>
+                                    ))}
                                 </Form.Select>
                             </Form.Group>
                         </Col>
@@ -113,7 +177,11 @@ function Catalogo() {
                     </Row>
                 </Card>
 
-                {productosFiltrados.length === 0 && (
+                {cargando && (
+                    <p className="text-center">Cargando productos...</p>
+                )}
+
+                {!cargando && productosFiltrados.length === 0 && (
                     <p className="text-center">No se encontraron productos.</p>
                 )}
 

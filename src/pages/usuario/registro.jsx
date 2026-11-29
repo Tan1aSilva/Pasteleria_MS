@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import App_navbar from '../../components/navbar/navbar';
 import Footer from '../../components/footer/footer';
-import { existeCorreoDB, registrarUsuarioDB, setUsuarioActivoDB } from '../../data/db';
+import { registroRequest } from '../../api/pasteleriaApi';
+import { guardarSesion } from '../../auth/auth';
 import { calcularEdad, esCorreoDuoc } from '../../utils/descuentos';
 
 function Registro() {
@@ -15,8 +16,9 @@ function Registro() {
   const [clave, setClave] = useState('');
   const [confirmarClave, setConfirmarClave] = useState('');
   const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!nombre || !correo || !fechaNacimiento || !clave || !confirmarClave) {
@@ -44,24 +46,32 @@ function Registro() {
       return;
     }
 
-    if (existeCorreoDB(correo)) {
-      setError('El correo electrónico ya se encuentra registrado');
-      return;
+    setCargando(true);
+    setError('');
+
+    try {
+      const respuesta = await registroRequest({
+        nombre,
+        correo,
+        clave,
+        fechaNacimiento,
+        telefono,
+        direccion: '',
+        codigo: codigo.toUpperCase(),
+        preferencia: '',
+      });
+
+      if (respuesta && (respuesta.token || respuesta.usuario)) {
+        guardarSesion(respuesta);
+        navigate('/perfil');
+      } else {
+        navigate('/login');
+      }
+    } catch (err) {
+      setError(err.message || 'No se pudo completar el registro');
+    } finally {
+      setCargando(false);
     }
-
-    const nuevoUsuario = registrarUsuarioDB({
-      nombre,
-      correo,
-      clave,
-      fechaNacimiento,
-      telefono,
-      direccion: '',
-      codigo: codigo.toUpperCase(),
-      preferencia: '',
-    });
-
-    setUsuarioActivoDB(nuevoUsuario);
-    navigate('/perfil');
   };
 
   return (
@@ -178,8 +188,8 @@ function Registro() {
                     Con tu correo Duoc tendrás una torta gratis el día de tu cumpleaños.
                   </div>
                 )}
-                <button type="submit" className="btn btn-rosa w-100 fw-bold">
-                  Crear Cuenta
+                <button type="submit" className="btn btn-rosa w-100 fw-bold" disabled={cargando}>
+                  {cargando ? 'Creando cuenta...' : 'Crear Cuenta'}
                 </button>
               </form>
 

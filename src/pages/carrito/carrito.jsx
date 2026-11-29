@@ -3,14 +3,15 @@ import { useNavigate, Link } from 'react-router-dom';
 import App_navbar from '../../components/navbar/navbar';
 import Footer from '../../components/footer/footer';
 import ResumenCarrito from '../../components/resumen_carrito/resumen_carrito';
-import { getCarritoDB, saveCarritoDB, getUsuarioActivoDB } from '../../data/db';
+import { getCarritoDB, saveCarritoDB } from '../../data/db';
+import { getUsuarioActual } from '../../auth/auth';
 import { calcularTotales } from '../../utils/descuentos';
 import estilos from './carrito.module.css';
 
 function Carrito() {
   const navigate = useNavigate();
   const [items, setItems] = useState(getCarritoDB());
-  const usuario = getUsuarioActivoDB();
+  const usuario = getUsuarioActual();
 
   function cambiarCantidad(idLinea, valor) {
     const cant = Math.max(1, parseInt(valor) || 1);
@@ -39,7 +40,7 @@ function Carrito() {
         <h2 className={`mb-4 ${estilos.tituloPurpura}`}>Carrito de Compras</h2>
 
         {items.length === 0 ? (
-          <div className="alert alert-info text-center py-4">
+          <div className="alert alert-info py-4">
             Tu carrito está vacío. ¡Revisa nuestro <Link to="/catalogo">catálogo</Link> para agregar productos!
           </div>
         ) : (
