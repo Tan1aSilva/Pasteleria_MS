@@ -1,4 +1,4 @@
-import { apiFetch } from "./client";
+import { apiFetch } from "./cliente";
 
 export const loginRequest = (credenciales) =>
   apiFetch("/auth/login", { method: "POST", body: JSON.stringify(credenciales) });

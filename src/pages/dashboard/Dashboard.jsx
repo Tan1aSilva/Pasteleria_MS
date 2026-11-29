@@ -24,7 +24,7 @@ import {
   getBoletaDetalle,
   getUsuarios,
 } from '../../api/pasteleriaApi';
-import estilos from './dashboard.module.css';
+import estilos from './Dashboard.module.css';
 
 function Dashboard() {
   const usuario = getUsuarioActual();
