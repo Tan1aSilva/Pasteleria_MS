@@ -35,6 +35,10 @@ function normalizarEnvio(item, idx) {
 
 function Envios() {
   const usuario = getUsuarioActual();
+  const rolNormalizado = String(usuario?.rol || '').toUpperCase();
+  const esPersonalOperativo =
+    rolNormalizado.includes('ADMIN') || rolNormalizado.includes('VENDEDOR');
+
   const [envios, setEnvios] = useState([]);
   const [todosLosEnvios, setTodosLosEnvios] = useState([]);
   const [cargando, setCargando] = useState(false);
@@ -95,9 +99,10 @@ function Envios() {
         setTodosLosEnvios(combinados);
 
         if (usuario) {
-          const delUsuario = usuario.id
-            ? combinados.filter((item) => !item.usuarioId || item.usuarioId === usuario.id)
-            : combinados;
+          const delUsuario =
+            usuario.id && !esPersonalOperativo
+              ? combinados.filter((item) => !item.usuarioId || item.usuarioId === usuario.id)
+              : combinados;
           setEnvios(delUsuario);
         }
       } finally {
@@ -110,7 +115,7 @@ function Envios() {
     return () => {
       activo = false;
     };
-  }, [usuario?.id]);
+  }, [usuario?.id, esPersonalOperativo]);
 
   async function cambiarFecha(e) {
     e.preventDefault();
@@ -142,6 +147,8 @@ function Envios() {
   }
 
   async function actualizarEstado(codigo) {
+    if (!esPersonalOperativo) return;
+
     const objetivo = envios.find((item) => item.codigo === codigo);
     if (!objetivo) return;
 
@@ -164,7 +171,7 @@ function Envios() {
 
     setEnvios(envios.map((item) => (item.codigo === codigo ? actualizado : item)));
     setTodosLosEnvios(todosLosEnvios.map((item) => (item.codigo === codigo ? actualizado : item)));
-    setNotificacion('Tu pedido ' + codigo + ' ahora está: ' + siguienteEstado);
+    setNotificacion('El pedido ' + codigo + ' ahora está: ' + siguienteEstado);
   }
 
   async function consultarEstado() {
@@ -262,7 +269,7 @@ function Envios() {
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="Ingrese Código de Envío (ej: BOL-1)"
+                  placeholder="Ingrese Código de Envío (ej: PED-1003)"
                   value={buscarCodigo}
                   onChange={(e) => setBuscarCodigo(e.target.value)}
                 />
@@ -301,7 +308,9 @@ function Envios() {
           <Row className="mt-4">
             <Col xs={12}>
               <Card className={`p-4 border-0 rounded-3 ${estilos.tarjeta}`}>
-                <h4 className={`mb-3 ${estilos.titulo}`}>Mis Envíos</h4>
+                <h4 className={`mb-3 ${estilos.titulo}`}>
+                  {esPersonalOperativo ? 'Todos los Envíos' : 'Mis Envíos'}
+                </h4>
                 {cargando ? (
                   <p className="mb-0">Cargando envíos...</p>
                 ) : (
@@ -313,7 +322,7 @@ function Envios() {
                           <th>Dirección</th>
                           <th>Fecha Entrega</th>
                           <th>Estado</th>
-                          <th>Acción</th>
+                          {esPersonalOperativo && <th>Acción</th>}
                         </tr>
                       </thead>
                       <tbody>
@@ -328,16 +337,18 @@ function Envios() {
                             <td>
                               <Badge bg="warning" text="dark">{item.estado}</Badge>
                             </td>
-                            <td>
-                              <Button
-                                size="sm"
-                                variant="success"
-                                disabled={item.estado === 'Entregado'}
-                                onClick={() => actualizarEstado(item.codigo)}
-                              >
-                                Avanzar Estado
-                              </Button>
-                            </td>
+                            {esPersonalOperativo && (
+                              <td>
+                                <Button
+                                  size="sm"
+                                  variant="success"
+                                  disabled={item.estado === 'Entregado'}
+                                  onClick={() => actualizarEstado(item.codigo)}
+                                >
+                                  Avanzar Estado
+                                </Button>
+                              </td>
+                            )}
                           </tr>
                         ))}
                       </tbody>
