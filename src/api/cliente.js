@@ -14,7 +14,9 @@ export async function apiFetch(endpoint, options = {}) {
     headers,
   });
 
-  if (response.status === 401 || response.status === 403) {
+  const esAutenticacion = endpoint.startsWith("/auth/");
+
+  if ((response.status === 401 || response.status === 403) && !esAutenticacion) {
     throw new Error("No autorizado o sesión expirada");
   }
 
