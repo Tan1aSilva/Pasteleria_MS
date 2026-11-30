@@ -55,6 +55,38 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioRepository.save(u));
     }
 
+    @PutMapping("/{id}")
+    @Operation(summary = "Actualizar perfil por ID", description = "Permite al usuario autenticado actualizar su propio perfil o al ADMIN editar datos básicos.")
+    public ResponseEntity<Usuario> actualizarPorId(@PathVariable Long id,
+                                                   @RequestBody Map<String, Object> body,
+                                                   @AuthenticationPrincipal Usuario usuarioAuth) {
+        if (!usuarioAuth.getId().equals(id) && usuarioAuth.getRol() != Rol.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes permisos para modificar otro usuario");
+        }
+
+        Usuario u = usuarioRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+
+        if (body.get("nombre") != null) {
+            String nombre = body.get("nombre").toString().trim();
+            if (!nombre.isBlank()) u.setNombre(nombre);
+        }
+        if (body.get("telefono") != null) {
+            u.setTelefono(body.get("telefono").toString().trim());
+        }
+        if (body.get("direccion") != null) {
+            u.setDireccion(body.get("direccion").toString().trim());
+        }
+        if (body.get("preferencia") != null) {
+            u.setPreferencia(body.get("preferencia").toString().trim());
+        }
+        if (body.get("tortaGratisAnio") instanceof Number) {
+            u.setTortaGratisAnio(((Number) body.get("tortaGratisAnio")).intValue());
+        }
+
+        return ResponseEntity.ok(usuarioRepository.save(u));
+    }
+
     @PutMapping("/{id}/rol")
     @Operation(summary = "Cambiar rol de usuario (Solo ADMIN)")
     public ResponseEntity<Usuario> cambiarRol(@PathVariable Long id, @RequestBody Map<String, String> body) {

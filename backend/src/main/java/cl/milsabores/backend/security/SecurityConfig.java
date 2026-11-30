@@ -71,6 +71,7 @@ public class SecurityConfig {
 
                 // Perfil propio autenticado; listado y gestión de usuarios solo ADMIN
                 .requestMatchers(HttpMethod.PUT, "/api/v1/usuarios/perfil").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/api/v1/usuarios/*").authenticated()
                 .requestMatchers("/api/v1/usuarios/**").hasRole("ADMIN")
 
                 // Todo lo demás requiere autenticación
