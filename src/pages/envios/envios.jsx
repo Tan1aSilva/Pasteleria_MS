@@ -11,7 +11,13 @@ import Badge from 'react-bootstrap/Badge';
 import Alert from 'react-bootstrap/Alert';
 import App_navbar from '../../components/navbar/navbar';
 import Footer from '../../components/footer/footer';
-import { getEnvios, crearEnvio, getBoletas, getBoletasUsuario } from '../../api/pasteleriaApi';
+import {
+  getEnvios,
+  crearEnvio,
+  getBoletas,
+  getBoletasUsuario,
+  getSeguimiento,
+} from '../../api/pasteleriaApi';
 import { getUsuarioActual } from '../../auth/auth';
 import estilos from './envios.module.css';
 
@@ -182,23 +188,21 @@ function Envios() {
       return;
     }
 
-    let fuente = todosLosEnvios;
-    if (fuente.length === 0) {
-      try {
-        const resp = await getEnvios();
-        if (Array.isArray(resp)) {
-          fuente = resp.map((e, i) => normalizarEnvio(e, i));
-          setTodosLosEnvios(fuente);
-        }
-      } catch {}
-    }
-
-    const encontrado = fuente.find(
+    let encontrado = todosLosEnvios.find(
       (e) =>
         String(e.codigo).toUpperCase() === termino ||
         String(e.id) === termino ||
         `BOL-${e.id}` === termino
     );
+
+    if (!encontrado) {
+      try {
+        const resp = await getSeguimiento(termino);
+        if (resp && !resp.error) {
+          encontrado = normalizarEnvio(resp, 0);
+        }
+      } catch {}
+    }
 
     if (encontrado) {
       setResultado(encontrado);
@@ -269,7 +273,7 @@ function Envios() {
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="Ingrese Código de Envío (ej: PED-1003)"
+                  placeholder="Ingrese Código de Envío (ej: PED-1001)"
                   value={buscarCodigo}
                   onChange={(e) => setBuscarCodigo(e.target.value)}
                 />

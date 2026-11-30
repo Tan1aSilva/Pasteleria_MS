@@ -9,6 +9,7 @@ vi.mock('../../api/pasteleriaApi', () => ({
   crearEnvio: vi.fn(),
   getBoletas: vi.fn(),
   getBoletasUsuario: vi.fn(),
+  getSeguimiento: vi.fn(),
 }));
 
 const pedido = {
@@ -26,7 +27,7 @@ const pedido = {
 const renderEnvios = () => {
   render(
     <MemoryRouter>
-      <Envios />
+      <Envios/>
     </MemoryRouter>
   );
 };
@@ -39,7 +40,10 @@ describe('Pruebas unitarias para la pagina de Envios en Pasteleria_MS', () => {
 
   it('Avanza el estado del envio y muestra la notificacion', async () => {
     localStorage.setItem('token', 'token-jwt-prueba');
-    localStorage.setItem('usuario', JSON.stringify({ id: 2, nombre: 'Rosa Martinez', email: 'rosa@gmail.com' }));
+    localStorage.setItem(
+      'usuario',
+      JSON.stringify({ id: 2, nombre: 'Rosa Martinez', email: 'rosa@gmail.com', rol: 'ADMIN' })
+    );
     getEnvios.mockResolvedValue([pedido]);
     getBoletas.mockResolvedValue([]);
     crearEnvio.mockResolvedValue({ ...pedido, estado: 'En Camino' });
@@ -50,7 +54,7 @@ describe('Pruebas unitarias para la pagina de Envios en Pasteleria_MS', () => {
     fireEvent.click(botonAvanzar);
 
     await waitFor(() => {
-      expect(screen.getByText('Tu pedido PED-1001 ahora está: En Camino')).toBeInTheDocument();
+      expect(screen.getByText('El pedido PED-1001 ahora está: En Camino')).toBeInTheDocument();
       expect(crearEnvio).toHaveBeenCalledWith(expect.objectContaining({ codigo: 'PED-1001', estado: 'En Camino' }));
     });
   });
