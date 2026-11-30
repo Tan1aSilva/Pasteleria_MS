@@ -14,7 +14,6 @@ public class BoletaRequest {
     private LocalDate fechaEntrega;
     private String metodoPago;
 
-    @JsonAlias({"items"})
     @NotEmpty(message = "La boleta debe incluir al menos un producto")
     private List<DetalleRequest> detalles;
 
