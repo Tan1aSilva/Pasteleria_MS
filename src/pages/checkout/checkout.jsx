@@ -48,14 +48,18 @@ function Checkout() {
     setError('');
     setProcesando(true);
 
-    const detalles = productos.map((item) => ({
-      productoId: item.id,
-      codigoProducto: item.codigo || '',
-      nombreProducto: item.nombre,
-      cantidad: item.cantidad || 1,
-      precioUnitario: item.precio,
-      subtotal: (item.precio || 0) * (item.cantidad || 1),
-    }));
+const detalles = productos.map((item) => {
+      const idNumerico = Number(item.productoId ?? item.id);
+      const codigoStr = item.productoCodigo || item.codigo || (Number.isNaN(idNumerico) ? String(item.id || '') : '');
+      return {
+        productoId: Number.isNaN(idNumerico) ? null : idNumerico,
+        productoCodigo: codigoStr,
+        nombreProducto: item.nombre,
+        cantidad: item.cantidad || 1,
+        precioUnitario: item.precio,
+        subtotal: (item.precio || 0) * (item.cantidad || 1),
+      };
+    });
 
     const payloadBoleta = {
       usuarioId: usuario.id,
