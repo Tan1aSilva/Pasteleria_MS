@@ -50,10 +50,11 @@ function Registro() {
     setError('');
 
     try {
+      const correoLimpio = correo.trim().toLowerCase();
       const respuesta = await registroRequest({
-        nombre,
-        correo,
-        clave,
+        nombre: nombre.trim(),
+        email: correoLimpio,
+        password: clave,
         fechaNacimiento,
         telefono,
         direccion: '',
@@ -61,8 +62,8 @@ function Registro() {
         preferencia: '',
       });
 
-      if (respuesta && (respuesta.token || respuesta.usuario)) {
-        guardarSesion(respuesta);
+      if (respuesta && respuesta.token && respuesta.usuario) {
+        guardarSesion(respuesta.token, respuesta.usuario);
         navigate('/perfil');
       } else {
         navigate('/login');

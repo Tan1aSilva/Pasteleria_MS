@@ -81,7 +81,7 @@ function Checkout() {
         } catch {
           console.error('Error al actualizar el usuario con el beneficio de torta gratis.');
         }
-        guardarSesion({ token: getToken(), usuario: usuarioActualizado });
+        guardarSesion(getToken(), usuarioActualizado);
       }
 
       vaciarCarritoDB();

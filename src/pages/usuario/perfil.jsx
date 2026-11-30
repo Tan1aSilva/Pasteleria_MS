@@ -59,10 +59,7 @@ function Perfil() {
         ? { ...datosActualizados, ...respuestaApi }
         : datosActualizados;
 
-      guardarSesion({
-        token: getToken(),
-        usuario: usuarioFinal,
-      });
+      guardarSesion(getToken(), usuarioFinal);
       setUsuarioActivo(usuarioFinal);
 
       setMensaje('Cambios guardados con éxito');

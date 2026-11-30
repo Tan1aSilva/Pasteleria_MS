@@ -1,6 +1,7 @@
 export const COSTO_ENVIO = 3000;
 
 export function calcularEdad(fechaNacimiento) {
+  if (!fechaNacimiento) return 0;
   const hoy = new Date();
   const nacimiento = new Date(fechaNacimiento + 'T00:00:00');
   let edad = hoy.getFullYear() - nacimiento.getFullYear();
@@ -12,18 +13,20 @@ export function calcularEdad(fechaNacimiento) {
 }
 
 export function esCumpleanos(fechaNacimiento) {
+  if (!fechaNacimiento) return false;
   const hoy = new Date();
   const nacimiento = new Date(fechaNacimiento + 'T00:00:00');
   return hoy.getDate() === nacimiento.getDate() && hoy.getMonth() === nacimiento.getMonth();
 }
 
 export function esCorreoDuoc(correo) {
-  return correo.toLowerCase().endsWith('@duocuc.cl');
+  return String(correo || '').toLowerCase().endsWith('@duocuc.cl');
 }
 
 export function tieneTortaGratis(usuario) {
   if (!usuario) return false;
-  return esCorreoDuoc(usuario.correo) && esCumpleanos(usuario.fechaNacimiento) && usuario.tortaGratisAnio !== new Date().getFullYear();
+  const correoUsuario = usuario.correo || usuario.email || '';
+  return esCorreoDuoc(correoUsuario) && esCumpleanos(usuario.fechaNacimiento) && usuario.tortaGratisAnio !== new Date().getFullYear();
 }
 
 export function calcularTotales(carrito, usuario) {
