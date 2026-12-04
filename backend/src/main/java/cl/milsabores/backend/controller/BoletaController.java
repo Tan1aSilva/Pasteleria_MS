@@ -76,7 +76,7 @@ public class BoletaController {
     @PatchMapping("/{id}/fecha-entrega")
     @Operation(summary = "Cambiar fecha de entrega", description = "Permite al cliente dueño del pedido o al ADMIN reprogramar la fecha de entrega.")
     public ResponseEntity<Boleta> actualizarFecha(@PathVariable Long id, @RequestBody Map<String, String> body,
-                                                  @AuthenticationPrincipal Usuario usuario) {
+        @AuthenticationPrincipal Usuario usuario) {
         LocalDate nuevaFecha = LocalDate.parse(body.get("fechaEntrega"));
         return ResponseEntity.ok(boletaService.actualizarFechaEntrega(id, nuevaFecha, usuario));
     }

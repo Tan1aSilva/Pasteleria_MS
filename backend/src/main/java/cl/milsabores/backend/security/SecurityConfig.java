@@ -48,35 +48,35 @@ public class SecurityConfig {
                 })
             )
             .authorizeHttpRequests(auth -> auth
-                // Swagger y OpenAPI públicos
+              
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
 
-                // Auth públicos
+                
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/registro").permitAll()
 
-                // Catálogo y seguimiento públicos
+                
                 .requestMatchers(HttpMethod.GET, "/api/v1/productos", "/api/v1/productos/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/categorias", "/api/v1/categorias/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/boletas/seguimiento/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/envios", "/api/v1/envios/**").permitAll()
 
-                // Gestión de productos y categorías: solo ADMIN
+               
                 .requestMatchers(HttpMethod.POST, "/api/v1/productos/**", "/api/v1/categorias/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/v1/productos/**", "/api/v1/categorias/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/productos/**", "/api/v1/categorias/**").hasRole("ADMIN")
 
-                // Boletas y envíos: ver/crear autenticado, cambiar estado ADMIN o VENDEDOR, eliminar ADMIN
+                
                 .requestMatchers(HttpMethod.POST, "/api/v1/envios", "/api/v1/envios/**").hasAnyRole("ADMIN", "VENDEDOR", "CLIENTE")
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/boletas/*/estado").hasAnyRole("ADMIN", "VENDEDOR")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/boletas/**").hasRole("ADMIN")
                 .requestMatchers("/api/v1/boletas/**").hasAnyRole("ADMIN", "VENDEDOR", "CLIENTE")
 
-                // Perfil propio autenticado; listado y gestión de usuarios solo ADMIN
+                
                 .requestMatchers(HttpMethod.PUT, "/api/v1/usuarios/perfil").authenticated()
                 .requestMatchers(HttpMethod.PUT, "/api/v1/usuarios/*").authenticated()
                 .requestMatchers("/api/v1/usuarios/**").hasRole("ADMIN")
 
-                // Todo lo demás requiere autenticación
+                
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);

@@ -115,7 +115,7 @@ public class BoletaService {
             boleta.addDetalle(detalle);
         }
 
-        // Regla 1: Torta gratis estudiante Duoc en cumpleaños (1 vez al año)
+        
         int tortaGratis = 0;
         if (tieneTortaGratis(usuario) && mayorPrecioTorta > 0) {
             tortaGratis = mayorPrecioTorta;
@@ -123,7 +123,7 @@ public class BoletaService {
             usuarioRepository.save(usuario);
         }
 
-        // Regla 2: 50% mayores de 50 años o 10% FELICES50 (no acumulables)
+        
         int porcentaje = 0;
         if (calcularEdad(usuario.getFechaNacimiento()) >= 50) {
             porcentaje = 50;
